@@ -1,0 +1,414 @@
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  padding: 0;
+  border: 0;
+  box-shadow: 0 20px 90px #14244129;
+  color: var(--ink);
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  max-height: 88dvh;
+  border-radius: 22px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  --pad: 26px;
+  font-size: 14px;
+}
+dialog.wide {
+  width: min(660px, 94vw);
+}
+dialog.confirm {
+  width: min(410px, 94vw);
+}
+.confirm .body {
+  display: grid;
+  gap: 12px;
+}
+.confirm h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+}
+.confirm h2 svg {
+  color: #b83343;
+  width: 23px;
+  height: 23px;
+}
+.confirm footer button {
+  flex: 1;
+  min-height: 46px;
+}
+.confirm button.destructive,
+.confirm button.destructive:hover {
+  background: #bb3040;
+  color: white;
+}
+.confirm button.destructive:active {
+  background: #982435;
+}
+.install {
+  background: #f5f8ff;
+  border-color: #dce5fb;
+}
+.install h3 {
+  font-size: 15px;
+}
+.install p:last-child,
+.install ol {
+  margin-bottom: 0;
+}
+.install ol {
+  padding-left: 20px;
+  margin-top: 6px;
+  color: #54637c;
+}
+dialog::backdrop {
+  background: #1628415c;
+  backdrop-filter: blur(4px);
+}
+dialog header,
+dialog footer {
+  background: white;
+  position: sticky;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+dialog header {
+  justify-content: space-between;
+  top: 0;
+  padding: 15px 16px 15px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+dialog header button {
+  color: var(--muted);
+}
+dialog footer {
+  bottom: 0;
+  padding: 13px var(--pad);
+  margin: 6px calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  gap: 10px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}
+.body {
+  padding: 22px var(--pad) var(--pad);
+}
+.stack,
+.stack label:not(.check) {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.stack label:not(.check) {
+  gap: 7px;
+  min-width: 0;
+  font-weight: 550;
+}
+.stack .drop {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  background: #f7faff;
+  border: 1.5px dashed #aac1f7;
+  border-radius: 14px;
+  color: #4464b7;
+  cursor: pointer;
+}
+.drop svg {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 9px;
+}
+.drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.drop:focus-within {
+  outline: 2px solid var(--main);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 40px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--main);
+  margin: 0;
+}
+dialog p {
+  color: #54637c;
+  line-height: 1.7;
+}
+dialog input:not([type='checkbox']),
+dialog select,
+dialog textarea {
+  background: #fff;
+  border: 1px solid #d9e0ec;
+  width: 100%;
+  font-weight: 400;
+  font-size: 15px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  min-height: 44px;
+  min-width: 0;
+}
+dialog textarea {
+  min-height: 184px;
+  resize: vertical;
+  line-height: 1.8;
+}
+dialog textarea:focus,
+dialog input:focus,
+dialog select:focus {
+  outline: 0;
+  border-color: var(--main);
+  box-shadow: 0 0 0 3px #3566ef15;
+}
+dialog textarea::placeholder,
+dialog input::placeholder {
+  color: #8995a9;
+}
+.tabs {
+  display: flex;
+  align-items: stretch;
+  padding: 4px;
+  background: #eff2f8;
+  border-radius: 12px;
+}
+.tabs button {
+  flex: 1;
+  color: #5f6e85;
+  padding: 8px 10px;
+}
+.tabs button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--main);
+  box-shadow: 0 2px 6px #23396513;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.two,
+.three {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+dialog .quick {
+  gap: 8px;
+}
+.quick button.outline {
+  padding: 5px 10px;
+  color: #536990;
+}
+.swatches {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.swatches button {
+  padding: 0;
+  min-width: 36px;
+  width: 42px;
+}
+.swatches i,
+.detail h3 i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  color: white;
+}
+.swatches button[aria-pressed='true'] i {
+  outline: 1px solid #92a7ca;
+  outline-offset: 3px;
+}
+.detail,
+details {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.detail h3,
+.manage,
+.stats,
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.detail h3 svg {
+  color: var(--main);
+  width: 21px;
+  height: 21px;
+}
+.detail h3 i {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.detail:not(.stack) p {
+  margin: 7px 0;
+}
+.detail .row {
+  margin-top: 14px;
+}
+.manage svg:last-child {
+  margin-left: auto;
+}
+.table-entry,
+.review {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.table-entry button:first-child {
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.table-entry small {
+  display: block;
+}
+.table-entry svg {
+  color: var(--main);
+}
+.table-entry .danger svg {
+  color: inherit;
+}
+details {
+  padding: 0 14px;
+}
+summary {
+  cursor: pointer;
+  padding: 13px 0;
+  font-weight: 550;
+}
+summary svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+details[open] {
+  padding-bottom: 14px;
+}
+details p {
+  margin-bottom: 10px;
+}
+.time-fields {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 60px 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.stats,
+.warning,
+.bad {
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.stats {
+  background: #eef4ff;
+  color: #48629e;
+  flex-wrap: wrap;
+}
+.warning,
+.bad {
+  background: #fff4df;
+  color: #925410;
+}
+.warning svg {
+  flex-shrink: 0;
+}
+.review p {
+  margin: 3px 0;
+}
+.review.bad {
+  margin: 6px 0;
+}
+@media (max-width: 767px) {
+  dialog,
+  dialog.wide,
+  dialog.confirm {
+    --pad: 16px;
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 94vh;
+    max-height: min(94dvh, calc(100dvh - var(--safe-top) - 8px));
+    border-radius: 20px 20px 0 0;
+    padding-bottom: var(--safe-bottom);
+  }
+  dialog header {
+    padding: 8px 10px 8px var(--pad);
+  }
+  dialog h2 {
+    font-size: 18px;
+  }
+  dialog footer {
+    gap: 6px;
+    padding-bottom: calc(13px + var(--safe-bottom));
+  }
+  dialog:has(footer) {
+    padding-bottom: 0;
+  }
+  dialog footer button {
+    padding-inline: 10px;
+  }
+  dialog .tabs button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  dialog .tabs button svg {
+    display: none;
+  }
+  dialog input:not([type='checkbox']),
+  dialog select,
+  dialog textarea {
+    font-size: 16px;
+    padding-inline: 8px;
+  }
+  .body {
+    padding-top: 16px;
+  }
+  .stack {
+    gap: 13px;
+  }
+  .three,
+  .two {
+    gap: 8px;
+  }
+  .swatches button {
+    min-width: 0;
+    flex: 1;
+  }
+  .swatches i {
+    width: 26px;
+    height: 26px;
+  }
+  dialog .quick button {
+    font-size: 13px;
+  }
+  .quick small {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "shike-timetable",
+  "private": true,
+  "version": "0.2.0-mobile",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && node scripts/cache.mjs",
+    "candidate": "npm run build && node scripts/candidate.mjs",
+    "android:doctor": "node scripts/android-doctor.mjs",
+    "android:sync": "npm run build && cap sync android && node scripts/verify-android.mjs",
+    "android:apk": "npm run android:sync && node scripts/build-apk.mjs",
+    "start": "node server/server.mjs",
+    "test:ui": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/app": "7.1.2",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4",
+    "@capacitor/status-bar": "7.0.6",
+    "lucide-react": "^0.562.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "xlsx": "npm:@e965/xlsx@0.20.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "adm-zip": "0.5.18",
+    "iconv-lite": "^0.7.0",
+    "jsdom": "^27.3.0",
+    "playwright-core": "^1.57.0",
+    "prettier": "^3.10.3",
+    "sharp": "^0.34.5",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.0"
+  }
+}
