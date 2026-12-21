@@ -81,5 +81,5 @@ it.each(['xlsx', 'xls'] as const)('二进制工作簿 %s', async (bookType) => {
 })
 it('空文件及不支持格式', async () => {
   await expect(parseFile('空文件.csv', new Uint8Array(), cfg)).rejects.toThrow('空')
-  await expect(parseFile('课表.pdf', file('grid.csv'), cfg)).rejects.toThrow('不支持')
+  await expect(parseFile('课表.txt', file('grid.csv'), cfg)).rejects.toThrow('不支持')
 })

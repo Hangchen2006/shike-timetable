@@ -339,7 +339,8 @@ export function Import({
         >
           <FolderOpen />
           <b>{busy && !sharing ? '正在解析…' : isNativeApp() ? '从手机选择文件' : '选择文件或拖到这里'}</b>
-          <small>{mode === 2 ? '本应用导出的 .json 文件' : 'HTML、XLSX、XLS、CSV · 最多 15 MB'}</small>
+          <small>{mode === 2 ? '本应用导出的 .json 文件' : 'PDF、HTML、XLSX、XLS、CSV · 最多 15 MB'}</small>
+          {mode === 1 && <small>PDF 限 20 页，需能选中文字。扫描件请改用文字版。</small>}
           <input
             type="file"
             disabled={busy}
@@ -348,7 +349,7 @@ export function Import({
                 ? '*/*'
                 : mode === 2
                   ? '.json,application/json'
-                  : '.html,.htm,.xlsx,.xls,.csv,text/html,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                  : '.pdf,application/pdf,.html,.htm,.xlsx,.xls,.csv,text/html,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             }
             onChange={(e) => {
               const file = e.target.files?.[0]

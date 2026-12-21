@@ -49,7 +49,7 @@ export interface ParseDraftItem {
 }
 
 export interface ParseResult {
-  sourceType: 'paste-html' | 'paste-text' | 'file-html' | 'file-csv' | 'file-excel'
+  sourceType: 'paste-html' | 'paste-text' | 'file-html' | 'file-csv' | 'file-excel' | 'file-pdf'
   items: ParseDraftItem[]
   unparsedLines: string[]
   warnings: string[]

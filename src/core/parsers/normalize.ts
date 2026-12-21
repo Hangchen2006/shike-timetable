@@ -16,7 +16,11 @@ export function day(value: string): Fields['dayOfWeek'] {
   return Number.isInteger(n) && n >= 1 && n <= 7 ? (n as Fields['dayOfWeek']) : undefined
 }
 export function section(input: string) {
+  // 仅剥离节次后附带的有效作息区间，单独的钟点不能作为节次。
   const text = normalize(input)
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[节 (] ?(?:[01]?\d|2[0-3]):[0-5]\d ?- ?(?:[01]?\d|2[0-3]):[0-5]\d\)?$/, '')
     .replace(/\s|上午|下午|晚上|早上|第|节|课/g, '')
     .replace(/十([一二三四五六])?/g, (_, n) => '1' + (n ? '一二三四五六'.indexOf(n) + 1 : '0'))
     .replace(/([一二三四五六七八九])(?=[一二三四五六七八九])/g, '$1-')

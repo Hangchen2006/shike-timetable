@@ -20,6 +20,7 @@ import sharp from 'sharp'
 import iconv from 'iconv-lite'
 import * as xlsx from 'xlsx'
 import { checkFixes } from './bugs.mjs'
+import { checkPdf } from './pdf-browser.mjs'
 import { checkMobile } from './mobile.mjs'
 
 const latest = readdirSync('candidate')
@@ -268,6 +269,8 @@ try {
     assert.equal((await active()).name, name)
   }
   p = await setup(1440, 900)
+  await checkPdf({p,root,click,report,shot,generate,active,fileInput,label,data,noOverflow})
+  p = await setup(1440, 900)
   await checkFixes({
     p,
     report,
@@ -378,7 +381,7 @@ try {
   await pasteText(' ')
   await p.getByRole('alert').waitFor()
   await close()
-  for (const ext of ['pdf', 'txt', 'csv']) {
+  for (const ext of ['docx', 'txt', 'csv']) {
     const bad = join(root, '无效.' + ext)
     writeFileSync(bad, ext === 'csv' ? '' : '无效内容')
     await fileInput(bad)
@@ -396,7 +399,7 @@ try {
   await label('上课周次').fill('1-12')
   await click('保存课程')
   await generate('已校对', 2)
-  report('T05', '空输入、空文件、PDF 和 TXT 保持原数据；非法周次及缺节次被拦截，修改后生成 2 门')
+  report('T05', '空输入、空文件、DOCX 和 TXT 保持原数据；非法周次及缺节次被拦截，修改后生成 2 门')
   const saveSettings = async () => {
     await click('保存设置')
     await dialog().waitFor({ state: 'hidden' })

@@ -37,7 +37,8 @@ function verify(apk, env, tools) {
   execFileSync('java', ['-jar', join(tools, 'lib/apksigner.jar'), 'verify', '--verbose', apk], options)
   const info = execFileSync(join(tools, windows ? 'aapt.exe' : 'aapt'), ['dump', 'badging', apk], options)
   assert(info.includes("package: name='local.shike.timetable'"))
-  assert(info.includes("versionName='0.2.0-mobile'"))
+  const version = JSON.parse(readFileSync('package.json', 'utf8')).version
+  assert(info.includes("versionName='" + version + "'"))
   assert(info.includes("launchable-activity: name='local.shike.timetable.MainActivity'"))
   const permissions = [...info.matchAll(/uses-permission: name='([^']+)'/g)].map((m) => m[1])
   assert(

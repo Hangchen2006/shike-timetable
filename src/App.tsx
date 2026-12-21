@@ -219,7 +219,7 @@ export default function App() {
         <main className="welcome">
           <img className="hero" src="/calendar.svg" alt="" />
           <h1>开始制作你的课表</h1>
-          <p>复制教务系统的课表，或导入 Excel、CSV、HTML 文件</p>
+          <p>复制教务系统的课表，或导入 PDF、Excel、CSV、HTML 文件</p>
           <div className="welcome-actions">
             <button className="primary" onClick={() => open('导入教务课表')}>
               <Upload />
