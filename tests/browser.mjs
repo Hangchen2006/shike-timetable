@@ -1,3 +1,5 @@
+import { setTime } from './time-input.mjs'
+import { selectWeek } from './week-input.mjs'
 import { chromium } from 'playwright-core'
 import { execFileSync, spawn } from 'node:child_process'
 import {
@@ -20,18 +22,18 @@ import sharp from 'sharp'
 import iconv from 'iconv-lite'
 import * as xlsx from 'xlsx'
 import { checkFixes } from './bugs.mjs'
-import { checkPdf } from './pdf-browser.mjs'
+import { checkContinuation, checkPdf, checkStroked } from './pdf-browser.mjs'
 import { checkMobile } from './mobile.mjs'
 
 const latest = readdirSync('candidate')
-  .filter((n) => /^v\d+\.\d+\.\d+-[a-z]+(-\d+)?$/.test(n))
+  .filter((n) => /^v\d+\.\d+\.\d+(-[a-z]+)?(-\d+)?$/.test(n))
   .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   .at(-1)
 const dir = process.argv[2] || 'candidate/' + latest
-const root = mkdtempSync(join(tmpdir(), '拾课 课程表 测试 '))
+const root = mkdtempSync(join(tmpdir(), '拾课 课程表 (测试) '))
 cpSync(dir, root, { recursive: true })
-const out = '工作流/验证记录/' + basename(dir) + '-' + Date.now()
-mkdirSync(out, { recursive: true })
+mkdirSync('工作流/验证记录', { recursive: true })
+const out = mkdtempSync('工作流/验证记录/' + basename(dir) + '-' + (process.env.CHANNEL || 'chrome') + '-')
 console.log('证据目录', out)
 const log = []
 function report(test, value) {
@@ -112,7 +114,7 @@ try {
       await d.dismiss()
     })
     page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text())
+      if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url)
     })
     const r = await page.goto(url)
     assert.equal(r.status(), 200)
@@ -268,6 +270,10 @@ try {
     assert.equal((await active()).courses.length, n)
     assert.equal((await active()).name, name)
   }
+  p = await setup(1440, 900)
+  await checkStroked({ p, click, report, shot, generate, active, fileInput, noOverflow, out, root })
+  p = await setup(1440, 900)
+  await checkContinuation({p,click,report,shot,generate,active,fileInput,label,data,noOverflow,pasteText,out})
   p = await setup(1440, 900)
   await checkPdf({p,root,click,report,shot,generate,active,fileInput,label,data,noOverflow})
   p = await setup(1440, 900)
@@ -432,18 +438,18 @@ try {
   await openNav('设置')
   await label('学期名称（课表名）').fill('秋季课表')
   await label('开学日期（第一周周一）').fill('2026-09-07')
-  await p.getByText('作息时间', { exact: false }).first().click()
-  await label('第1节上课').fill('08:30')
-  await label('第1节下课').fill('09:15')
-  await click('时间重叠，将第 2 节上课顺延至 09:15')
+  await p.locator('.bell-summary').click()
+  await setTime(p,'第1节上课','08:30')
+  await setTime(p,'第1节下课','09:15')
+  await click('一键顺延重叠节次')
   await label('显示周末').uncheck()
   await saveSettings()
   assert.equal(await p.locator('.grid-head').count(), 6)
-  await label('选择周次').selectOption('1')
+  await selectWeek(p, 1)
   assert.match(await p.locator('.grid-head').nth(1).innerText(), /09\/07/)
   assert.match(await p.locator('.time').first().innerText(), /08:30/)
   await weekend()
-  await label('选择周次').selectOption('1')
+  await selectWeek(p, 1)
   await shot('T08-作息与周末', true)
   const verifyConfirm = async (trigger, label) => {
     const alert = p.getByRole('alertdialog')
@@ -534,13 +540,13 @@ try {
     'DTSTART:20260907T080000',
     'DTEND:20260907T094000',
     'DTSTART:20260921T080000',
-    'DTSTART:20260916T100000',
+    'DTSTART:20260916T095500',
     'LOCATION:A101',
     'SUMMARY:Data Science',
     'DESCRIPTION:第 2 周',
   ])
     assert(cal.includes(field), field)
-  report('T11', '3 个 VEVENT，09/07、09/21 周一 08:00–09:40，09/16 周三 10:00，CRLF、标题、地址及描述有效')
+  report('T11', '3 个 VEVENT，09/07、09/21 周一 08:00–09:40，09/16 周三 09:55，CRLF、标题、地址及描述有效')
   await choose('秋季课表')
   const orig = await active()
   await openNav('导出')

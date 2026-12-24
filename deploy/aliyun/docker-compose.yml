@@ -1,0 +1,19 @@
+services:
+  sync:
+    build:
+      context: ../..
+      dockerfile: deploy/aliyun/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - ./sync-data:/data
+    environment:
+      SHIKE_MODE: cloud
+      SHIKE_HOST: 0.0.0.0
+      PORT: "4173"
+      SHIKE_DATA_DIR: /data
+      SHIKE_TRUST_PROXY: "1"
+      SHIKE_ALLOW_REGISTER: "${SHIKE_ALLOW_REGISTER:-0}"
+      SHIKE_INVITE_CODE: "${SHIKE_INVITE_CODE:-}"
+      SHIKE_CORS_ORIGINS: "${SHIKE_CORS_ORIGINS:-*}"

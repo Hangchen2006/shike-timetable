@@ -3,6 +3,8 @@ import { expect, it } from 'vitest'
 import { parseFile, remap } from '../src/core/parsers'
 import { section } from '../src/core/parsers/normalize'
 import { config } from '../src/core/sampleData'
+import { finish } from '../src/core/draft'
+import { conflicts } from '../src/core/conflicts'
 
 const cfg = config()
 const read = (name: string) =>
@@ -10,6 +12,58 @@ const read = (name: string) =>
     readFileSync(name === 'sample' ? 'examples/sample-timetable.pdf' : 'tests/fixtures/pdf/' + name + '.pdf'),
   )
 const parse = (name: string) => parseFile('教务 课表.PDF', read(name), cfg)
+
+it.each(['2p-14sec', 'filled-bg', 'batched-grid', 'rotated-90'])(
+  'T30/T31 闭合描边、批量网格及背景隔离 %s',
+  async (variant) => {
+    const name = 'stroked-' + variant
+    const bytes = read(name)
+    const r = await parseFile('合成 课表.PDF', bytes, cfg)
+    expect(bytes).toEqual(read(name))
+    expect(r.detectedFormat).toBe('grid')
+    expect(r.items.flatMap((item) => item.issues)).toEqual([])
+    const courses = r.items.map(finish)
+    expect(conflicts(courses).pairs).toBe(0)
+    const fields = courses.map((c) => [
+      c.name,
+      c.dayOfWeek,
+      c.startSection,
+      c.endSection,
+      c.weeks,
+      c.teacher,
+      c.location,
+    ])
+    if (variant === '2p-14sec') {
+      expect(r.requiredMaxSections).toBeUndefined()
+      expect(r.unparsedLines).toEqual(['实践课程：模拟实践 1-3周', '其他课程：模拟讲座 4-6周'])
+      expect(fields).toEqual(JSON.parse(readFileSync('tests/fixtures/stroked.json', 'utf8')))
+    } else {
+      // 文本不含节次，跨度只能由各列边框缺口推断。
+      expect(r.unparsedLines).toEqual([])
+      expect(fields).toEqual([
+        ['模型设计', 1, 1, 3, [2, 3, 4], '示例甲', '模拟室甲'],
+        ['装帧实验', 3, 2, 3, [1, 3, 5], '示例乙', '模拟室乙'],
+      ])
+    }
+  },
+)
+
+it.each(['continuation', 'continuation-no-vertical'])(
+  'T26 跨页空表头、同格多课与表外汇总 %s',
+  async (name) => {
+    const r = await parse(name)
+    expect(r.detectedFormat).toBe('grid')
+    expect(r.unparsedLines).toEqual(['实践课程：合成实践 1-17周', '其他课程：合成讲座 1-17周'])
+    expect(r.items.flatMap((i) => i.issues)).toEqual([])
+    expect(r.requiredMaxSections).toBeUndefined()
+    expect(r.warnings).toHaveLength(0)
+    const list = r.items.map(finish)
+    expect(conflicts(list).pairs).toBe(4)
+    expect(
+      list.map((c) => [c.name, c.dayOfWeek, c.startSection, c.endSection, c.weeks, c.teacher, c.location]),
+    ).toEqual(JSON.parse(readFileSync('tests/fixtures/continuation.json', 'utf8')))
+  },
+)
 
 it.each(['sample', 'rotated-90', 'rotated-270'])('T21 中文网格、单双周与旋转页 %s', async (name) => {
   const bytes = read(name)

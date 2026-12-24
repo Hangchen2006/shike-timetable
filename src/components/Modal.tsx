@@ -57,12 +57,14 @@ export function Modal({
   close,
   children,
   wide = false,
+  sheet = false,
   error = '',
 }: {
   title: string
   close: () => void
   children: ReactNode
   wide?: boolean
+  sheet?: boolean
   error?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -75,7 +77,7 @@ export function Modal({
     <dialog
       ref={ref}
       aria-labelledby="dialog-title"
-      className={wide ? 'wide' : ''}
+      className={sheet ? 'color-sheet' : wide ? 'wide' : ''}
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -83,9 +85,15 @@ export function Modal({
     >
       <header>
         <h2 id="dialog-title">{title}</h2>
-        <button className="icon" aria-label="关闭" onClick={close}>
-          <X />
-        </button>
+        {sheet ? (
+          <button className="link" onClick={close}>
+            完成
+          </button>
+        ) : (
+          <button className="icon" aria-label="关闭" onClick={close}>
+            <X />
+          </button>
+        )}
       </header>
       {error && <Warning text={error} />}
       {children}

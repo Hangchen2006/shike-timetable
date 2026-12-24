@@ -5,7 +5,7 @@ import { Share } from '@capacitor/share'
 import { App } from '@capacitor/app'
 import { StatusBar } from '@capacitor/status-bar'
 import { exportFile } from '../src/platform/exportFile'
-import { backHandler, connectAndroid } from '../src/platform/nativeHooks'
+import { backHandler, connectAndroid, setStatusBar } from '../src/platform/nativeHooks'
 import { networkAddresses, platformKind, registerOfflineCache } from '../src/platform/runtime'
 import { key, load } from '../src/core/storage'
 import { sync } from '../src/exporters/jsonSync'
@@ -23,8 +23,8 @@ vi.mock('@capacitor/filesystem', () => ({
 vi.mock('@capacitor/share', () => ({ Share: { share: vi.fn() } }))
 vi.mock('@capacitor/app', () => ({ App: { exitApp: vi.fn(async () => {}), addListener: vi.fn() } }))
 vi.mock('@capacitor/status-bar', () => ({
-  Style: { Light: 'LIGHT' },
-  StatusBar: { setStyle: vi.fn(async () => {}) },
+  Style: { Light: 'LIGHT', Dark: 'DARK' },
+  StatusBar: { setStyle: vi.fn(async () => {}), setBackgroundColor: vi.fn(async () => {}) },
 }))
 afterEach(() => {
   vi.clearAllMocks()
@@ -82,6 +82,20 @@ it('分享取消与写入、分享出错分别反馈，保留原数据', async (
   expect(localStorage.getItem(key)).toBe(before)
 })
 
+it('T28 离线设置不访问局域网接口，恢复联网后可再次查询', async () => {
+  vi.mocked(Capacitor.getPlatform).mockReturnValueOnce('web').mockReturnValueOnce('web')
+  vi.stubGlobal('navigator', { onLine: false })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: true, json: async () => ({ urls: ['http://localhost/'] }) })),
+  )
+  expect(await networkAddresses()).toEqual([])
+  expect(fetch).not.toHaveBeenCalled()
+  vi.stubGlobal('navigator', { onLine: true })
+  expect(await networkAddresses()).toEqual(['http://localhost/'])
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
 it('Android 无 SW 注册、无局域网请求，使用浅色状态栏并解绑监听', async () => {
   const register = vi.fn()
   vi.stubGlobal('isSecureContext', true)
@@ -95,7 +109,11 @@ it('Android 无 SW 注册、无局域网请求，使用浅色状态栏并解绑�
   const remove = vi.fn()
   vi.mocked(App.addListener).mockResolvedValueOnce({ remove })
   const disconnect = connectAndroid(() => false, vi.fn())
+  setStatusBar(false)
   expect(StatusBar.setStyle).toHaveBeenCalledWith({ style: 'LIGHT' })
+  setStatusBar(true)
+  expect(StatusBar.setBackgroundColor).toHaveBeenCalledWith({ color: '#111415' })
+  expect(StatusBar.setStyle).toHaveBeenCalledWith({ style: 'DARK' })
   expect(App.addListener).toHaveBeenCalledWith('backButton', expect.any(Function))
   disconnect?.()
   await vi.waitFor(() => expect(remove).toHaveBeenCalledOnce())

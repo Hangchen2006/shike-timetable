@@ -23,7 +23,7 @@ export function registerOfflineCache(production: boolean) {
 }
 
 export async function networkAddresses(): Promise<string[]> {
-  if (isNativeApp()) return []
+  if (isNativeApp() || navigator.onLine === false) return []
   try {
     const response = await fetch('/api/network-info')
     const data = response.ok && (await response.json())

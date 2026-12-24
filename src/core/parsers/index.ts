@@ -1,5 +1,5 @@
 import type { ParseResult, SemesterConfig } from '../../types/schedule'
-import { draft } from '../draft'
+import { draft, expandSections } from '../draft'
 import { blocks, block } from './normalize'
 import { csv, decodeText } from './csvParser'
 import { gridOf, htmlTables } from './htmlParser'
@@ -28,7 +28,7 @@ export function paste(text: string, cfg: SemesterConfig, markup = ''): ParseResu
     if (!fields.dayOfWeek && !fields.weeksRaw && !fields.startSection) result.unparsedLines.push(raw)
     else result.items.push(draft(fields, cfg, raw))
   }
-  return result
+  return expandSections(result, cfg)
 }
 export async function parseFile(name: string, bytes: Uint8Array, cfg: SemesterConfig) {
   const ext = name.split('.').pop()?.toLowerCase()

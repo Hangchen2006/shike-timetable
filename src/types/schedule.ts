@@ -21,7 +21,7 @@ export interface CourseItem {
 export interface SemesterConfig {
   startDate: string // 开学第一周周一 "YYYY-MM-DD"
   totalWeeks: number // 1..30，默认 20
-  maxSections: number // 6..16，默认 12
+  maxSections: number // 6..16，默认 14
   showWeekend: boolean // 是否展示周六日（含周末课程时导入自动开启）
   showNonCurrentWeek: boolean // 是否灰显非本周课程
   sectionTimes: SectionTime[]
@@ -49,6 +49,7 @@ export interface ParseDraftItem {
 }
 
 export interface ParseResult {
+  requiredMaxSections?: number // 仅限校对预览，生成时写入目标课表的 config
   sourceType: 'paste-html' | 'paste-text' | 'file-html' | 'file-csv' | 'file-excel' | 'file-pdf'
   items: ParseDraftItem[]
   unparsedLines: string[]

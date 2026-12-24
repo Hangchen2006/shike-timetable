@@ -1,0 +1,95 @@
+.sync-icon {
+  position: relative;
+  display: inline-flex;
+}
+.sync-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94a3b8;
+  margin-right: 7px;
+}
+.sync-icon .sync-dot {
+  position: absolute;
+  bottom: 0;
+  right: -3px;
+  box-shadow: 0 0 0 2px white;
+  margin: 0;
+}
+.sync-dot.ok {
+  background: #05966b;
+}
+.sync-dot.error {
+  background: #d43d48;
+}
+.sync-dot.pending {
+  background: #e99408;
+}
+button.login-shortcut {
+  margin-top: 14px;
+}
+button.login-shortcut + button.manual {
+  margin-top: 0;
+}
+.sync-summary {
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #eff4ff;
+  color: #234696;
+}
+.sync-details,
+.sync-target {
+  color: #536485;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.sync-details summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 500;
+}
+.sync-form .sync-details.manual-server {
+  order: -1;
+}
+button.sync-summary {
+  justify-content: flex-start;
+  font-weight: 600;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sync-summary small {
+  color: #45608d;
+  font-weight: 400;
+}
+button.sync-summary small {
+  margin-left: auto;
+}
+.sync-summary svg {
+  flex-shrink: 0;
+  color: var(--main);
+}
+.sync-form details .stack {
+  gap: 10px;
+  margin-top: 10px;
+}
+.sync-form details strong {
+  color: #047350;
+}
+.sync-form footer .primary {
+  min-width: 112px;
+}
+.sync-form footer {
+  position: static;
+  padding: 0;
+  margin: 2px 0 0;
+  border-top: 0;
+}
+.sync-form input {
+  min-width: 0;
+  width: 100%;
+}

@@ -48,36 +48,68 @@ const numberedWeeks = new RegExp(
 const wholeWeeks = /(?:^|[\s:|,])([每单双全]周)(?=$|[\s|,])/
 const hasWeek = (text: string) => numberedWeeks.test(text) || wholeWeeks.test(text)
 const locationLabel =
-  /(?:上课地点|上课教室|地点|教室|场地|校区)\s*[:：]\s*([^,;\n|]*?)(?=\s*(?:(?:任课)?教师|老师|周次|节次|星期|周[一二三四五六日天])|\s+\d+[-,]\d+周|[,;\n|]|$)/
-const teacherLabel = /(?:任课教师|授课教师|教师|老师)\s*[:：]\s*([^\s,;|:]+)/
+  /(?:上课地点|上课教室|地点|教室|场地|校区)\s*[:：]\s*([^,;\n|/]*?)(?=\s*(?:(?:任课)?教师|老师|周次|节次|星期|周[一二三四五六日天])|\s+\d+[-,]\d+周|[,;\n|/]|$)/
+const teacherLabel = /(?:任课教师|授课教师|教师|老师)\s*[:：]\s*([^\s,;|:/]+)/
+
+const slashKey =
+  /\/\s*(?:校区|场地|(?:上课)?(?:教室|地点)|(?:任课|授课)?教师|老师|考核方式|(?:选课)?备注|学分|(?:课程总|总|周)学时|教学班(?:组成)?|课序号)\s*:/
+
+// 分课后再拼回周次、节次和教室中的数字串，避免把下一课名的数字并入学时。
+function unwrap(raw: string) {
+  return raw
+    .replace(/(\d)[ \t]*\r?\n[ \t]*(?=\d)/g, '$1')
+    .replace(/([a-zA-Z0-9])\s*\n\s*(?=[a-zA-Z0-9])/g, '$1 ')
+    .replace(/[ \t]*\n\s*/g, '')
+}
+
+function slashFields(raw: string) {
+  const joined = unwrap(raw)
+  const index = joined.search(slashKey)
+  if (index < 0) return
+  let teacher = '',
+    room = '',
+    campus = ''
+  for (const part of joined.slice(index).split('/')) {
+    const colon = part.indexOf(':')
+    if (colon < 0) continue
+    const key = part.slice(0, colon).trim()
+    const value = part.slice(colon + 1).trim()
+    if (key === '校区') campus ||= value
+    if (/^(?:场地|(?:上课)?(?:教室|地点))$/.test(key)) room ||= value
+    if (/^(?:(?:任课|授课)?教师|老师)$/.test(key)) teacher ||= value
+  }
+  return { title: joined.slice(0, index), teacher, location: room || campus }
+}
 
 export function block(raw: string, inherit: Partial<Fields> = {}): Fields {
   let text = normalize(raw)
     .replace(/[\[\]{}【】]/g, ' ')
     .trim()
+  const fields = slashFields(text)
+  if (fields) text = fields.title
   const take = (pattern: RegExp) => {
     const m = pattern.exec(text)
     if (!m) return ''
     text = text.replace(m[0], ' ')
     return (m[1] || m[0]).trim()
   }
-  let teacher = take(teacherLabel)
+  let teacher = fields?.teacher || take(teacherLabel)
   // 网格的星期由表头决定。只清理明确的时间前缀，保留正文中的周姓名字。
   if (inherit.dayOfWeek) {
-    take(/(?:星期|礼拜|周)[一二三四五六日天1-7](?=[ \t]*第?\d+(?:[-,]\d+)*节)/)
+    take(/(?:星期|礼拜|周)[一二三四五六日天1-7](?=[ \t]*\(?第?\d+(?:[-,]\d+)*节)/)
   }
   const dayOfWeek = inherit.dayOfWeek ?? day(take(dayPattern))
   const period = take(sectionPattern)
   const weeksRaw = take(numberedWeeks) || take(wholeWeeks)
   const times = period ? section(period) : inherit
-  let location = take(locationLabel)
+  let location = fields?.location || take(locationLabel)
   text = text
     .replace(/(?:课程名称|课程名|课程|上课时间|时间|星期|节次|上课周次|周次|学时)\s*:/g, ' ')
     .replace(/(?:必修|选修|考查|考试)课?(?=\s|$)/g, ' ')
     .replace(/\(\s*\)|[|,◆]/g, ' ')
     .trim()
   const parts = text.split(/\s+/).filter(Boolean)
-  if (!location && parts.length > 1) {
+  if (!fields && !location && parts.length > 1) {
     const i = parts.findIndex(
       (p, i) => i > 0 && /楼|教室|馆|操场|实验室|机房|校区|教\d|[A-Z]?-?\d{2,}/i.test(p),
     )
@@ -86,7 +118,8 @@ export function block(raw: string, inherit: Partial<Fields> = {}): Fields {
       if (parts[i] && /^[A-Z]?-?\d{2,}/i.test(parts[i])) location += ' ' + parts.splice(i, 1)[0]
     }
   }
-  if (!teacher && parts.length > 1 && /^[\u4e00-\u9fa5]{2,5}$/.test(parts.at(-1)!)) teacher = parts.pop()!
+  if (!fields && !teacher && parts.length > 1 && /^[\u4e00-\u9fa5]{2,5}$/.test(parts.at(-1)!))
+    teacher = parts.pop()!
   return {
     name: parts.join(' '),
     dayOfWeek,
@@ -113,9 +146,56 @@ function splitDiamonds(group: string) {
   return [...chunks, current]
 }
 
+// 先按新的节次定位多课边界，再消除词内折行。不能把同课逗号后的另一段周次切开。
+function slashBlocks(group: string) {
+  const raw = normalize(group)
+  if (!slashKey.test(unwrap(raw))) return
+  const result: string[] = []
+  let start = 0
+  const periods = new RegExp(sectionPattern.source, 'g')
+  for (const match of raw.matchAll(periods)) {
+    const before = raw.slice(start, match.index)
+    // C/C++、TCP/IP 等课名也有斜杠。只认已知字段，保留原文位置供分课使用。
+    let last = -1
+    for (const field of before.matchAll(/\/[^/:]*:/g)) {
+      if (slashKey.test(unwrap(field[0]))) last = field.index
+    }
+    if (last < 0 || !hasWeek(unwrap(before.slice(0, last)))) continue
+    // 学时/学分是确定长度的尾字段，即使下一课名也被折断仍能完整留下。
+    const tail = before.slice(last + 1)
+    const end = /^\s*(?:课\s*程\s*总\s*学\s*时|总\s*学\s*时|学\s*分|课\s*序\s*号)\s*:\s*\d+(?:\.\d+)?/.exec(
+      tail,
+    )
+    // 备注等尾字段允许空值。只在教师、场地等展示字段中保护换行后的值，
+    // 且必须仍有下一行作为课名，不能把下一门课的首字当成上一字段的值。
+    const colon = tail.indexOf(':')
+    const key = tail.slice(0, colon).replace(/\s/g, '')
+    let split = end?.[0].length ?? tail.indexOf('\n', colon + 1)
+    if (
+      split >= 0 &&
+      /^(?:校区|场地|(?:上课)?(?:教室|地点)|(?:任课|授课)?教师|老师)$/.test(key) &&
+      !tail.slice(colon + 1, split).trim()
+    ) {
+      const next = tail.indexOf('\n', split + 1)
+      if (next >= 0 && tail.slice(next + 1).replace(/[\s(]/g, '')) split = next
+    }
+    if (split < 0) continue
+    const boundary = start + last + 1 + split
+    result.push(raw.slice(start, boundary).trim())
+    start = boundary
+  }
+  result.push(raw.slice(start).trim())
+  return result
+}
+
 export function blocks(input: string, grid = false) {
   const result: string[] = []
   for (const group of input.split(/\n\s*\n|[-─]{3,}|\n\s*◇\s*\n/).flatMap(splitDiamonds)) {
+    const structured = slashBlocks(group)
+    if (structured) {
+      result.push(...structured)
+      continue
+    }
     const lines = group
       .split('\n')
       .map((l) => l.trim())

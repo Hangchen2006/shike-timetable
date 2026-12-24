@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os'
 const [oldDir, newDir] = process.argv.slice(2)
 if (!oldDir || !newDir) throw Error('请指定旧版目录与解压后的新版目录')
 const root = mkdtempSync(join(tmpdir(), '拾课 升级与重启 (临时) '))
-const out = '工作流/验证记录/' + basename(newDir) + '-升级-' + Date.now()
-mkdirSync(out, { recursive: true })
+mkdirSync('工作流/验证记录', { recursive: true })
+const out = mkdtempSync('工作流/验证记录/' + basename(newDir) + '-升级-' + (process.env.CHANNEL || 'chrome') + '-')
 console.log('证据目录', out)
 const log = []
 function save(msg) {
@@ -23,6 +23,7 @@ const revised = join(root, '更新后')
 cpSync(oldDir, original, { recursive: true })
 cpSync(newDir, revised, { recursive: true })
 let url, child, ctx, page
+const errors = []
 async function start(dir) {
   child = spawn('cmd.exe', ['/d', '/c', '启动课程表.bat'], {
     cwd: dir,
@@ -52,6 +53,10 @@ async function start(dir) {
     viewport: { width: 1440, height: 900 },
   })
   page = ctx.pages()[0] || (await ctx.newPage())
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
   page.setDefaultTimeout(6000)
   await page.goto(url)
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
@@ -87,6 +92,14 @@ try {
   )
   await click('加载示例课表')
   await page.locator('.schedule').waitFor()
+  if (basename(oldDir)==='v0.8.0') {
+    await click('设置')
+    await page.locator('.bell-times summary').click()
+    await page.getByLabel('第1节上课',{exact:true}).fill('07:43')
+    await click('保存设置')
+    assert.equal((await data()).timetables[0].config.sectionTimes[0].startTime,'07:43')
+    save('旧版设置第 1 节自定义上课时间 07:43')
+  }
   const before = await data()
   assert.equal(before.timetables[0].courses.length, 14)
   await click('导出')
@@ -136,6 +149,20 @@ try {
       expectedScript +
       '，原有字段和课程逐项一致',
   )
+  if (basename(oldDir) === 'v0.7.0') {
+    assert.equal(before.timetables[0].config.maxSections, 12)
+    await page.locator('button.name').click()
+    await page.getByLabel('新建课表', { exact: true }).fill('新学期')
+    await click('新建课表')
+    const created = (await data()).timetables[0]
+    assert.equal(created.config.maxSections, 14)
+    assert.equal(created.config.sectionTimes[2].startTime, '09:55')
+    await page.locator('button.name').click()
+    await click('删除新学期')
+    await click('确认删除')
+    assert.deepEqual(await data(), before)
+    save('T59 升级后旧表 12 节，新建第二套 14 节，删除新表后原数据完整')
+  }
   await click('导入')
   await page.locator('textarea').fill('线性代数◇星期二◇第1-2节◇1-16周◇理教101◇王明')
   await click('开始解析')
@@ -172,6 +199,8 @@ try {
   await page.locator('.schedule').waitFor()
   assert.deepEqual(await data(), before)
   save('T20 导入旧版实际导出的 JSON，完整存储、14 门课程、ID 与时间逐项一致')
+  assert.deepEqual(errors, [])
+  save('升级、重启、恢复全过程页面和控制台错误 0')
 } finally {
   await stop()
 }

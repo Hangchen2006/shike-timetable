@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
+import { selectWeek } from './week-input.mjs'
 
 // 在生产包载入前注入测试替身，实际执行 Capacitor JS 分发逻辑，不连接真实手机。
 function prepare(mode) {
@@ -24,7 +25,7 @@ function prepare(mode) {
   window.Capacitor = {
     PluginHeaders: Object.entries({
       App: ['addListener', 'exitApp', 'removeListener'],
-      StatusBar: ['setStyle'],
+      StatusBar: ['setStyle', 'setBackgroundColor'],
       Filesystem: ['writeFile'],
       ShikeDocuments: ['save'],
       Share: ['share'],
@@ -178,7 +179,7 @@ export async function checkMobile({ setup, root, out, report, manifest }) {
     await hideToast()
     const original = await data()
     assert.equal(original.timetables[0].courses.length, 4)
-    await label('选择周次').selectOption('1')
+    await selectWeek(p, 1)
     await click('日视图')
     await p.locator('.date-strip button').filter({ hasText: '周一' }).tap()
     await p.locator('.day-card').filter({ hasText: '高等数学' }).waitFor()

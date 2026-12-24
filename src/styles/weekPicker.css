@@ -1,0 +1,445 @@
+/* 第 12 轮：日/周视图滑动切换与 iOS 极简风四角圆润选周界面 */
+
+.swipe-wrap {
+  overflow-x: clip;
+}
+
+.swipe-stage {
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swipe-stage[data-dragging='true'] {
+  transition: none;
+  will-change: transform;
+}
+
+.day-panel {
+  overflow-x: clip;
+}
+
+.day-panel .date-strip {
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+}
+
+/* 工具栏圆润「第 X 周」胶囊触发器 */
+button.week-select {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 5px 12px 5px 14px;
+  margin: 0 2px;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+
+button.week-select svg {
+  width: 15px;
+  height: 15px;
+  color: var(--secondary);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s;
+}
+
+button.week-select[aria-expanded='true'] {
+  background: var(--wash);
+  color: var(--soft-ink);
+}
+
+button.week-select[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+  color: var(--main);
+}
+
+@media (hover: hover) {
+  button.week-select:not(:disabled):hover {
+    background: var(--wash);
+    color: var(--soft-ink);
+  }
+  button.week-select:not(:disabled):hover svg {
+    color: var(--main);
+  }
+}
+
+[data-theme='dark'] button.week-select {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+[data-theme='dark'] button.week-select[aria-expanded='true'] {
+  background: var(--wash);
+  color: var(--soft-ink);
+}
+
+/* 全三端四角一致 28px 圆润的悬浮 iOS 选周浮层 */
+dialog.week-picker-sheet {
+  --top-gap: max(12px, var(--safe-top));
+  --bottom-gap: max(16px, var(--safe-bottom));
+  position: fixed;
+  inset: var(--top-gap) 0 var(--bottom-gap);
+  margin: auto;
+  width: min(404px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--top-gap) - var(--bottom-gap));
+  max-height: calc(100dvh - var(--top-gap) - var(--bottom-gap));
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px #14182829;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.week-picker-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.week-picker-sheet::backdrop {
+  background: #10121c52;
+  backdrop-filter: blur(8px);
+}
+
+[data-theme='dark'] dialog.week-picker-sheet {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+[data-theme='dark'] dialog.week-picker-sheet::backdrop {
+  background: #00000070;
+}
+
+.week-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 16px 12px 20px;
+  flex: none;
+}
+
+.week-sheet-title {
+  min-width: 0;
+}
+
+.week-sheet-title h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.week-sheet-title small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.week-sheet-close {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--secondary);
+}
+
+@media (hover: hover) {
+  button.week-sheet-close:not(:disabled):hover {
+    background: var(--wash);
+    color: var(--soft-ink);
+  }
+}
+
+.week-current-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 16px 14px;
+  padding: 9px 10px 9px 13px;
+  border-radius: 16px;
+  background: var(--soft);
+  flex: none;
+}
+
+[data-theme='dark'] .week-current-bar {
+  border: 1px solid var(--line);
+}
+
+.week-current-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.week-current-info.out {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.week-current-info svg {
+  width: 16px;
+  height: 16px;
+  color: var(--main);
+}
+
+.week-current-info small {
+  font-weight: 400;
+  color: var(--secondary);
+}
+
+button.week-today-btn {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--main);
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: 0 1px 3px #14182812;
+  white-space: nowrap;
+}
+
+button.week-today-btn:disabled {
+  background: transparent;
+  box-shadow: none;
+  color: var(--secondary);
+  opacity: 0.75;
+}
+
+@media (hover: hover) {
+  button.week-today-btn:not(:disabled):hover {
+    background: var(--wash);
+    color: var(--soft-ink);
+  }
+}
+
+.week-grid-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 18px;
+  scrollbar-width: none;
+}
+
+.week-grid-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.week-grid-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+button.week-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 68px;
+  padding: 8px 4px 7px;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1.5px solid transparent;
+  line-height: 1.25;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    border-color 0.14s,
+    transform 0.12s;
+}
+
+button.week-cell strong {
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+button.week-cell small {
+  font-size: 11.5px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+
+.week-cell-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+  margin-top: 1px;
+}
+
+.week-current-tag {
+  background: transparent;
+  color: var(--soft-ink);
+  padding: 0;
+  border-radius: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.week-dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--main);
+}
+
+button.week-cell.is-current:not([aria-pressed='true']) {
+  background: var(--wash);
+  border-color: var(--main);
+  color: var(--soft-ink);
+}
+
+button.week-cell.is-current:not([aria-pressed='true']) small {
+  color: var(--soft-ink);
+}
+
+button.week-cell[aria-pressed='true'] {
+  background: var(--tone);
+  color: var(--on-tone);
+  border-color: transparent;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone) 32%, transparent);
+}
+
+button.week-cell[aria-pressed='true'] small,
+button.week-cell[aria-pressed='true'] .week-current-tag {
+  color: var(--on-tone);
+}
+
+button.week-cell[aria-pressed='true'] .week-dot {
+  background: var(--on-tone);
+}
+
+@media (hover: hover) {
+  button.week-cell:not([aria-pressed='true']):hover {
+    background: var(--wash);
+    color: var(--soft-ink);
+  }
+  button.week-cell:not([aria-pressed='true']):hover small {
+    color: var(--soft-ink);
+  }
+  button.week-cell[aria-pressed='true']:hover {
+    background: var(--tone);
+    color: var(--on-tone);
+    filter: brightness(0.97);
+  }
+}
+
+[data-theme='dark'] button.week-cell:not([aria-pressed='true']):hover {
+  background: var(--wash);
+  color: var(--soft-ink);
+}
+
+[data-theme='dark'] button.week-cell[aria-pressed='true']:hover {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+
+button.week-cell:focus-visible {
+  outline: 2.5px solid var(--main);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  button.week-select {
+    min-height: 34px;
+    padding: 4px 9px 4px 11px;
+    margin: 0 1px;
+    font-size: 13.5px;
+    gap: 3px;
+  }
+  button.week-select svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 374px) {
+  button.week-select {
+    padding: 4px 7px 4px 9px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 359px) {
+  .week-sheet-head {
+    padding: 15px 12px 10px 15px;
+  }
+  .week-current-bar {
+    margin: 0 12px 11px;
+    padding: 8px 8px 8px 10px;
+  }
+  .week-current-info small {
+    display: none;
+  }
+  .week-grid-scroll {
+    padding: 0 12px 14px;
+  }
+  .week-grid-picker {
+    gap: 6px;
+  }
+  button.week-cell {
+    min-height: 62px;
+    padding: 6px 2px 5px;
+  }
+  button.week-cell strong {
+    font-size: 13px;
+  }
+  button.week-cell small {
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 560px) {
+  .week-sheet-head {
+    padding: 12px 14px 8px 18px;
+  }
+  .week-current-bar {
+    margin: 0 14px 10px;
+    padding: 7px 9px 7px 11px;
+  }
+  .week-grid-scroll {
+    padding: 0 14px 14px;
+  }
+  button.week-cell {
+    min-height: 56px;
+    padding: 5px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-stage,
+  button.week-select,
+  button.week-select svg,
+  button.week-cell {
+    transition: none;
+  }
+}

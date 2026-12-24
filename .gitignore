@@ -32,6 +32,10 @@ GEMINI.md
 _netrc
 .git-credentials
 secrets/
+sync-data/
+users.json
+sessions.json
+bundles/
 credentials*.json
 secrets*.json
 *cookie*.txt
@@ -85,6 +89,8 @@ google-services.json
 *.ics
 *.pdf
 !/examples/sample-timetable.pdf
+!/tests/fixtures/pdf/continuation.pdf
+!/tests/fixtures/pdf/continuation-no-vertical.pdf
 !/tests/fixtures/pdf/grid-with-times-multiline.pdf
 !/tests/fixtures/pdf/grid-with-times-sameline.pdf
 !/tests/fixtures/pdf/left-aligned-grid.pdf
@@ -102,6 +108,10 @@ google-services.json
 !/tests/fixtures/pdf/rowspan-rotated-270.pdf
 !/tests/fixtures/pdf/rowspan-rotated-90.pdf
 !/tests/fixtures/pdf/scan.pdf
+!/tests/fixtures/pdf/stroked-2p-14sec.pdf
+!/tests/fixtures/pdf/stroked-filled-bg.pdf
+!/tests/fixtures/pdf/stroked-batched-grid.pdf
+!/tests/fixtures/pdf/stroked-rotated-90.pdf
 !/tests/fixtures/pdf/top-aligned-centered-grid.pdf
 *.db
 *.sqlite*
@@ -110,6 +120,7 @@ google-services.json
 !/package-lock.json
 !/tsconfig.json
 !/examples/sample-grid.csv
+!/examples/sample-bell-schedule.png
 !/examples/sample-list.csv
 !/examples/sample-zhengfang.html
 

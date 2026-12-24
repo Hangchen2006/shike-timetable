@@ -1,0 +1,24 @@
+[Unit]
+Description=Shike Sync
+After=network.target
+
+[Service]
+Type=simple
+User=shike-sync
+Group=shike-sync
+WorkingDirectory=/opt/shike
+ExecStart=/usr/bin/node server/server.mjs
+StateDirectory=shike-sync
+StateDirectoryMode=0700
+Environment=SHIKE_MODE=cloud SHIKE_HOST=127.0.0.1 PORT=4173 SHIKE_DATA_DIR=/var/lib/shike-sync
+Environment=SHIKE_TRUST_PROXY=1 SHIKE_ALLOW_REGISTER=0
+EnvironmentFile=-/etc/shike-sync.env
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+Restart=on-failure
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

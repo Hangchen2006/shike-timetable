@@ -312,13 +312,6 @@ details[open] {
 details p {
   margin-bottom: 10px;
 }
-.time-fields {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 60px 1fr 1fr;
-  gap: 8px;
-  margin-top: 6px;
-}
 .stats,
 .warning,
 .bad {

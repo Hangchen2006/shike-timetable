@@ -1,5 +1,5 @@
 import type { ParseResult, SemesterConfig } from '../../types/schedule'
-import { draft } from '../draft'
+import { draft, expandSections } from '../draft'
 import { blocks, block, day, section } from './normalize'
 import type { Grid } from './htmlParser'
 
@@ -55,7 +55,7 @@ export function remap(
         row.join(' · '),
       )
     })
-  return { ...result, items, columnMapping: map }
+  return expandSections({ ...result, items, columnMapping: map }, cfg)
 }
 export function empty(sourceType: ParseResult['sourceType']): ParseResult {
   return { items: [], warnings: [], unparsedLines: [], sourceType, detectedFormat: 'unknown' }
@@ -102,7 +102,7 @@ export function table(grid: Grid, cfg: SemesterConfig, source: ParseResult['sour
         }
       })
     }
-    return result
+    return expandSections(result, cfg)
   }
   const header = index >= 0 ? index : rows.findIndex((row) => row.filter(Boolean).length >= 2)
   if (header < 0) return result

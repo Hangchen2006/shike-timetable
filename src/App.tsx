@@ -1,5 +1,8 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { SyncClient } from './core/syncClient'
+import { SyncModal } from './components/SyncModal'
 import {
+  Cloud,
   ChevronDown,
   Settings2,
   Upload,
@@ -10,14 +13,16 @@ import {
   ShieldCheck,
   X,
   Ellipsis,
+  Palette,
 } from 'lucide-react'
 import type { AppStorageData, CourseItem, ParseDraftItem, Timetable } from './types/schedule'
 import { load, save } from './core/storage'
 import { now, sample, store, timetable } from './core/sampleData'
 import { draft, finish } from './core/draft'
-import { weekNumber, weekday } from './core/weeks'
+import { weekNumber, weekday, today } from './core/weeks'
+import { useAppearance } from './platform/appearance'
 import { combine } from './exporters/jsonSync'
-import { TimetableView, useDate } from './components/TimetableView'
+import { TimetableView, useClock, useView } from './components/TimetableView'
 import { Modal, Warning, ConfirmDialog, type Confirmation } from './components/Modal'
 import { platformKind } from './platform/runtime'
 import { connectAndroid } from './platform/nativeHooks'
@@ -25,8 +30,11 @@ import { CourseForm, Details } from './components/Editor'
 import { Settings, Manager } from './components/Settings'
 import { Import } from './components/Import'
 import { Export } from './components/Export'
+import { ColorPicker } from './components/ColorPicker'
 
 type Panel =
+  | '高亮色'
+  | '账号与云同步'
   | '导入教务课表'
   | '导出与同步'
   | '课表设置'
@@ -45,16 +53,51 @@ export default function App() {
   const { data, problem } = state
   const [initial] = useState(() => timetable())
   const table = data.timetables.find((t) => t.id === data.activeTimetableId) || initial
-  const date = useDate()
+  const clock = useClock()
+  const date = today(clock)
+  const appearance = useAppearance()
+  const { dayView, choose } = useView()
   const [selectedDay, setDay] = useState(() => weekday(date))
   const [week, setWeek] = useState(() => thisWeek(table))
+  const previousDate = useRef(date)
+  useEffect(() => {
+    const old = previousDate.current
+    previousDate.current = date
+    if (old !== date && selectedDay === weekday(old) && week === weekNumber(table.config.startDate, old)) {
+      setWeek(thisWeek(table))
+      setDay(weekday(date))
+    }
+  }, [date, week, selectedDay, table])
   const [panel, setPanel] = useState<Panel>('')
   const [confirmation, ask] = useState<Confirmation>()
   const [selected, select] = useState<CourseItem[]>([])
   const [row, setRow] = useState<ParseDraftItem>()
   const [error, warn] = useState('')
   const [notice, notify] = useState('')
+  const syncPanel = useRef<{ back: () => void }>(null)
+  const [sync] = useState(
+    () =>
+      new SyncClient(
+        data,
+        (next) => {
+          setState({ data: next, problem: '' })
+          setWeek(thisWeek(next.timetables.find((t) => t.id === next.activeTimetableId) || initial))
+          setDay(weekday())
+        },
+        notify,
+      ),
+  )
+  useSyncExternalStore(sync.subscribe, sync.snapshot)
+  useLayoutEffect(
+    () => sync.pause(!!problem || (!!panel && panel !== '账号与云同步')),
+    [panel, problem, sync],
+  )
+  useEffect(() => {
+    if (!problem) return sync.start()
+  }, [problem, sync])
+  const settingsPanel = useRef<{ back: () => boolean }>(null)
   const importer = useRef<{ back: () => boolean }>(null)
+  const timetableView = useRef<{ back: () => boolean }>(null)
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => notify(''), notice === '再按一次退出拾课' ? 2000 : 3000)
@@ -74,7 +117,9 @@ export default function App() {
   const close = () => open('')
   const back = useEffectEvent(() => {
     if (confirmation) ask(undefined)
-    else if (importer.current?.back()) return true
+    else if (syncPanel.current) syncPanel.current.back()
+    else if (settingsPanel.current?.back() || importer.current?.back() || timetableView.current?.back())
+      return true
     else if (panel === '编辑课程') open('课程详情')
     else if (panel) close()
     else return false
@@ -88,6 +133,7 @@ export default function App() {
       warn('保存失败，请检查本机存储权限和剩余空间后重试。原数据尚未更改。')
       return
     }
+    sync.changed(next)
     setState({ data: next, problem: '' })
     if (resetWeek) {
       setWeek(thisWeek(next.timetables.find((t) => t.id === next.activeTimetableId) || initial))
@@ -157,6 +203,13 @@ export default function App() {
         <Download />
         导出
       </button>
+      <button title={sync.label} onClick={() => open('账号与云同步')}>
+        <span className="sync-icon">
+          <Cloud />
+          <i className={'sync-dot ' + sync.status} />
+        </span>
+        同步
+      </button>
       <button onClick={() => open('课表设置')}>
         <Settings2 />
         设置
@@ -165,27 +218,51 @@ export default function App() {
   )
   return (
     <>
-      <header className="top">
+      <header className="top" data-view={!empty && !problem ? (dayView ? 'day' : 'week') : 'welcome'}>
         <div className="shell">
-          <div className="brand">
-            <img src="/icons/mark.svg" alt="" />
-            拾课
+          <div className="identity">
+            <div className="brand">
+              <img src="/icons/mark.svg" alt="" />
+              拾课
+            </div>
+            <div className="divider" />
+            <button className="name" title={table.name} onClick={() => open('管理课表')} disabled={!!problem}>
+              <span>{table.name}</span>
+              <ChevronDown size={16} />
+            </button>
           </div>
-          <div className="divider" />
-          <button className="name" onClick={() => open('管理课表')} disabled={!!problem}>
-            <span>{table.name}</span>
-            <ChevronDown size={16} />
-          </button>
           {!problem && (
             <>
+              {!empty && (
+                <div className="tabs small view-switch">
+                  <button aria-pressed={dayView} onClick={() => choose('day')}>
+                    日视图
+                  </button>
+                  <button aria-pressed={!dayView} onClick={() => choose('week')}>
+                    周视图
+                  </button>
+                </div>
+              )}
               <nav className="actions">{nav}</nav>
               <button className="more icon" aria-label="更多操作" onClick={() => open('更多操作')}>
                 <Ellipsis />
               </button>
-              <button className="primary add" aria-label="新建课程" onClick={() => edit()}>
-                <Plus />
-                <span>新建课程</span>
-              </button>
+              <div className="primary-tools">
+                {!empty && (
+                  <button
+                    className="palette-button"
+                    aria-label="切换颜色"
+                    title="切换颜色"
+                    onClick={() => open('高亮色')}
+                  >
+                    <Palette />
+                  </button>
+                )}
+                <button className="primary add" aria-label="新建课程" onClick={() => edit()}>
+                  <Plus />
+                  <span>新建课程</span>
+                </button>
+              </div>
             </>
           )}
         </div>
@@ -230,21 +307,35 @@ export default function App() {
               加载示例课表
             </button>
           </div>
+          {!sync.account.token && (
+            <button className="link login-shortcut" onClick={() => open('账号与云同步')}>
+              <Cloud />
+              已有账号？登录同步课表
+            </button>
+          )}
           <button className="link manual" onClick={() => edit()}>
             <Plus />
             手动新建课程
           </button>
           <small className="privacy">
             <ShieldCheck />
-            {platformKind() === 'browser' ? '数据仅保存在当前浏览器' : '数据仅保存在本机应用中'}
+            {sync.account.token
+              ? sync.label
+              : platformKind() === 'browser'
+                ? '数据仅保存在当前浏览器'
+                : '数据仅保存在本机应用中'}
           </small>
         </main>
       ) : (
         <TimetableView
+          ref={timetableView}
           key={table.id}
           {...{ table, week, setWeek, date }}
+          clock={clock}
+          dayView={dayView}
           selected={selectedDay}
           select={setDay}
+          notify={notify}
           add={(day, n) => edit(undefined, day, n)}
           details={(courses) => {
             select(courses)
@@ -277,7 +368,16 @@ export default function App() {
         </button>
       )}
       {panel && (
-        <Modal key={panel} title={panel} close={close} wide={panel === '导入教务课表'} error={error}>
+        <Modal
+          key={panel}
+          title={panel}
+          close={() => (syncPanel.current ? syncPanel.current.back() : close())}
+          wide={panel === '导入教务课表'}
+          sheet={panel === '高亮色'}
+          error={error}
+        >
+          {panel === '高亮色' && <ColorPicker appearance={appearance} />}
+          {panel === '账号与云同步' && <SyncModal ref={syncPanel} client={sync} close={() => setPanel('')} />}
           {panel === '更多操作' && <div className="stack body">{nav}</div>}
           {panel === '导入教务课表' && (
             <Import
@@ -328,6 +428,10 @@ export default function App() {
           )}
           {panel === '课表设置' && (
             <Settings
+              ref={settingsPanel}
+              appearance={appearance}
+              sync={() => open('账号与云同步')}
+              status={sync.label}
               table={table}
               manage={() => open('管理课表')}
               submit={(t) => update(t, '设置已保存', true)}

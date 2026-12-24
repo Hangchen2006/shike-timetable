@@ -2,9 +2,9 @@ import { useImperativeHandle, useState, type Ref } from 'react'
 import { ClipboardPaste, Download, FileUp, Files, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { AppStorageData, ParseDraftItem, ParseResult, Timetable } from '../types/schedule'
 import { labels, parseFile, paste, remap } from '../core/parsers'
-import { draft, finish } from '../core/draft'
+import { draft, expandSections, finish } from '../core/draft'
 import { conflicts } from '../core/conflicts'
-import { csvHeader, id, sample, store, timetable } from '../core/sampleData'
+import { csvHeader, extendConfig, id, sample, store, timetable } from '../core/sampleData'
 import { days, formatWeeks } from '../core/weeks'
 import { sync } from '../exporters/jsonSync'
 import { exportFile } from '../platform/exportFile'
@@ -120,12 +120,17 @@ export function Import({
     warn('')
   }
   const items = result?.items || []
+  const effectiveCfg = result?.requiredMaxSections ? extendConfig(cfg, result.requiredMaxSections) : cfg
+  const changedTime = cfg.sectionTimes.findIndex((t, i) => t.endTime !== effectiveCfg.sectionTimes[i].endTime)
+  function updateItems(items: ParseDraftItem[]) {
+    if (result) setResult(expandSections({ ...result, items }, cfg))
+  }
   const courses = items.filter((i) => !i.issues.length).map(finish)
   const bad = items.length - courses.length
   const clash = conflicts(courses)
   function generate() {
     if (!pack && !name.trim() && !replace) return warn('请输入课表名称')
-    const next = { ...cfg, showWeekend: cfg.showWeekend || courses.some((c) => c.dayOfWeek > 5) }
+    const next = { ...effectiveCfg, showWeekend: cfg.showWeekend || courses.some((c) => c.dayOfWeek > 5) }
     const action = () =>
       submit(pack || store([timetable(replace ? table.name : name.trim(), next, courses)]), replace)
     if (replace)
@@ -143,14 +148,13 @@ export function Import({
         <CourseForm
           key={editing.tempId}
           row={editing}
-          cfg={cfg}
+          cfg={effectiveCfg}
           others={courses}
           cancel={cancelEdit}
           submit={(row) => {
-            setResult({
-              ...result,
-              items: items.includes(editing) ? items.map((i) => (i === editing ? row : i)) : [row, ...items],
-            })
+            updateItems(
+              items.includes(editing) ? items.map((i) => (i === editing ? row : i)) : [row, ...items],
+            )
             edit(undefined)
           }}
         />
@@ -183,6 +187,11 @@ export function Import({
             {result.warnings.map((w) => (
               <Warning key={w} text={w} />
             ))}
+            {changedTime >= 0 && (
+              <Warning
+                text={`当晚剩余时间不足。为在 23:59 前排完，生成时将缩短第 ${changedTime + 1} 节起的作息。可先取消导入，在设置中提前下课时间。`}
+              />
+            )}
             {result.listHeaders && (
               <details>
                 <summary>调整列映射</summary>
@@ -252,7 +261,7 @@ export function Import({
                     <button
                       className="icon danger"
                       aria-label={'移除' + c.name}
-                      onClick={() => setResult({ ...result, items: items.filter((i) => i !== row) })}
+                      onClick={() => updateItems(items.filter((i) => i !== row))}
                     >
                       <Trash2 />
                     </button>

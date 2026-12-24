@@ -20,10 +20,14 @@ export function backHandler(back: () => boolean, notify: (message: string) => vo
   }
 }
 
+export function setStatusBar(dark: boolean) {
+  if (!isNativeApp()) return
+  void StatusBar.setBackgroundColor({ color: dark ? '#111415' : '#FFFFFF' }).catch(() => {})
+  void StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {})
+}
+
 export function connectAndroid(back: () => boolean, notify: (message: string) => void) {
   if (!isNativeApp()) return
-  // 状态栏样式不可用时仍保留返回键。
-  void StatusBar.setStyle({ style: Style.Light }).catch(() => {})
   const handle = App.addListener('backButton', backHandler(back, notify)).catch(() => {
     notify('无法连接系统返回键，请使用面板中的关闭按钮')
   })

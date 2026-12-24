@@ -39,6 +39,7 @@ function verify(apk, env, tools) {
   assert(info.includes("package: name='local.shike.timetable'"))
   const version = JSON.parse(readFileSync('package.json', 'utf8')).version
   assert(info.includes("versionName='" + version + "'"))
+  assert(info.includes("versionCode='314'"))
   assert(info.includes("launchable-activity: name='local.shike.timetable.MainActivity'"))
   const permissions = [...info.matchAll(/uses-permission: name='([^']+)'/g)].map((m) => m[1])
   assert(
@@ -97,8 +98,9 @@ function build() {
     const version = JSON.parse(readFileSync('package.json', 'utf8')).version
     const data = readFileSync(apk)
     const sha = createHash('sha256').update(data).digest('hex')
-    mkdirSync('candidate', { recursive: true })
-    const output = 'candidate/拾课-v' + version + '-debug-' + sha.slice(0, 12) + '.apk'
+    const dest = process.env.SHIKE_CANDIDATE_DIR || 'candidate'
+    mkdirSync(dest, { recursive: true })
+    const output = join(dest, '拾课-v' + version + '-debug-' + sha.slice(0, 12) + '.apk')
     if (!existsSync(output)) writeFileSync(output, data, { flag: 'wx' })
     assert(readFileSync(output).equals(data))
     console.log('Android 调试候选包 ' + output + ' · ' + data.length + ' 字节\nSHA-256 ' + sha)

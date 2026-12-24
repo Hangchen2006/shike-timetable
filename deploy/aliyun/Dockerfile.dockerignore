@@ -1,0 +1,10 @@
+**
+!dist/
+!dist/**
+!server/
+!server/*.mjs
+**/sync-data/
+**/bundles/
+**/sessions.json
+**/users.json
+**/.env*

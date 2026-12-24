@@ -1,5 +1,6 @@
 @import './schedule.css';
 @import './forms.css';
+@import './sync.css';
 :root {
   font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   --main: #3464ec;
@@ -127,7 +128,7 @@ button.link {
 button:focus-visible,
 summary:focus-visible,
 .week-select:focus-within {
-  outline: 3px solid #89acfa;
+  outline: 3px solid var(--focus-ring, #89acfa);
   outline-offset: 1px;
 }
 .danger {
@@ -292,11 +293,11 @@ button.toast {
 }
 @media (hover: hover) {
   button:not(:disabled):hover {
-    background: #eaf0fd;
-    color: #264fca;
+    background: var(--hover, #eaf0fd);
+    color: var(--hover-ink, #264fca);
   }
   button.primary:not(:disabled):hover {
-    background: #2353d7;
+    background: var(--hover-ink, #2353d7);
     color: #fff;
   }
   button.danger:hover {
@@ -364,7 +365,7 @@ button.toast {
     z-index: 4;
     border-top: 1px solid var(--line);
     background: white;
-    padding: 5px 8px var(--safe-bottom);
+      padding: 5px 0 var(--safe-bottom);
     height: var(--bottom);
   }
   .bottom button {

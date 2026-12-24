@@ -7,8 +7,8 @@ android {
         applicationId "local.shike.timetable"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 302
-        versionName "0.3.0-pdf"
+        versionCode 314
+        versionName "0.10.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -43,6 +43,34 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// AGP 合并 assets 时会展开 .gz 并去掉扩展名。恢复同源压缩文件，交给识别器解压。
+abstract class RestoreOcrModel extends DefaultTask {
+    @InputDirectory abstract DirectoryProperty getInputDir()
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+    @InputFile abstract RegularFileProperty getModel()
+    @javax.inject.Inject abstract FileSystemOperations getFilesService()
+
+    @TaskAction
+    void restore() {
+        filesService.sync {
+            from inputDir
+            exclude 'public/ocr/eng.traineddata'
+            into outputDir
+            from(model) { into 'public/ocr' }
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def restore = tasks.register("restore${variant.name.capitalize()}OcrModel", RestoreOcrModel) {
+        model.set(layout.projectDirectory.file('src/main/assets/public/ocr/eng.traineddata.gz'))
+    }
+    variant.artifacts.use(restore)
+        .wiredWithDirectories({ it.inputDir }, { it.outputDir })
+        .toTransform(com.android.build.api.artifact.SingleArtifact.ASSETS.INSTANCE)
+}
 
 try {
     def servicesJSON = file('google-services.json')

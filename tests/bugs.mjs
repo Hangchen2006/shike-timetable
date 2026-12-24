@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import iconv from 'iconv-lite'
+import { selectWeek } from './week-input.mjs'
 
 // Keep the same inputs and assertions for both the accepted baseline and its replacement.
 export async function checkFixes({
@@ -66,7 +67,7 @@ export async function checkFixes({
   const parity = await preview()
   await generate('单双周', 2)
   const [odd, even] = (await active()).courses
-  await label('选择周次').selectOption('20')
+  await selectWeek(p, 20)
   const week20 = await p.locator('.slot').count()
   check(
     'B03',
@@ -82,8 +83,7 @@ export async function checkFixes({
   await shot('B03-第20周')
 
   for (const encoding of ['gbk', 'utf8']) {
-    const csv =
-      '科目,上课周几,节数范围,起止周,上课地点,授课人\n操作系统,周二,3-4节,1-16周,计算机楼301,陈教授'
+    const csv = '科目,上课周几,节数范围,起止周,上课地点,授课人\n操作系统,周二,3-4节,1-16周,计算机楼301,陈教授'
     await fileInput({ name: '上课周几.csv', mimeType: 'text/csv', buffer: iconv.encode(csv, encoding) })
     const rows = await preview()
     await p.getByText('调整列映射').click()
@@ -125,10 +125,7 @@ export async function checkFixes({
   const tags = await p
     .locator('.day-card')
     .evaluateAll((cards) =>
-      cards.map((c) => [
-        c.querySelector('strong').innerText.trim(),
-        c.querySelector('em')?.innerText || '',
-      ]),
+      cards.map((c) => [c.querySelector('strong').innerText.trim(), c.querySelector('em')?.innerText || '']),
     )
   check(
     'B05',
@@ -142,6 +139,7 @@ export async function checkFixes({
   const style = await day.evaluate((d) => [
     getComputedStyle(d).backgroundColor,
     getComputedStyle(d).color,
+    getComputedStyle(d.querySelector('small')).backgroundColor,
     getComputedStyle(d.querySelector('small')).color,
   ])
   const luminance = (color) =>
@@ -150,8 +148,11 @@ export async function checkFixes({
       .map((n) => Number(n) / 255)
       .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
       .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0)
-  const [bg, ...fg] = style.map(luminance)
-  const ratios = fg.map((n) => (Math.max(n, bg) + 0.05) / (Math.min(n, bg) + 0.05))
+  // The date number has its own circular background, separate from the weekday.
+  const values = style.map(luminance)
+  const ratios = [0, 2].map(
+    (i) => (Math.max(values[i], values[i + 1]) + 0.05) / (Math.min(values[i], values[i + 1]) + 0.05),
+  )
   check(
     'B06',
     (await day.getAttribute('aria-pressed')) === 'true' && Math.min(...ratios) >= 4.5,
@@ -166,7 +167,7 @@ export async function checkFixes({
       (await p.locator('.day-card').filter({ hasText: '非本周G课' }).locator('em').count()) === 0,
     '390×844 冲突标签 ' + (await p.locator('.day-card em').count()),
   )
-  await label('选择周次').selectOption('2')
+  await selectWeek(p, 2)
   check(
     'B05',
     (await p.locator('.day-card em').count()) === 0,

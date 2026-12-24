@@ -53,7 +53,7 @@ it('ICS 浮动本地时间、转义、UTF-8 字节折行与日程唯一性', () 
   expect(lines.filter((l) => l.startsWith('DTSTART'))).toEqual([
     'DTSTART:20260907T080000',
     'DTSTART:20260921T080000',
-    'DTSTART:20260916T100000',
+    'DTSTART:20260916T095500',
   ])
   expect(lines).toContain('DTEND:20260907T094000')
   expect(new Set(lines.filter((l) => l.startsWith('UID:'))).size).toBe(3)

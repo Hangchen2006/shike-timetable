@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react'
 import { Check, ChevronRight, Layers, Plus, Trash2, Wifi, Smartphone } from 'lucide-react'
 import { install, useInstallState } from '../platform/installPrompt'
 import { isNativeApp, networkAddresses } from '../platform/runtime'
+import { hasCloudDefault } from '../core/syncConfig'
 import type { AppStorageData, Timetable } from '../types/schedule'
-import { defaults } from '../core/sampleData'
+import { extendSectionTimes } from '../core/schedulePresets'
+import { type PickerTarget } from './TimePickerSheet'
+import { ScheduleSection } from './ScheduleSection'
 import { configError, validCourse } from '../core/storage'
 import { numbers, Warning } from './Modal'
+import { themes, type Theme, type useAppearance } from '../platform/appearance'
 
 function InstallCard() {
   const state = useInstallState()
@@ -42,35 +46,56 @@ function InstallCard() {
         <p>小米手机可安装拾课 Android APK。其他设备可通过 HTTPS 打开后，在支持的浏览器菜单中安装。</p>
       )}
       {state === 'browser' && message && <p role="status">{message}</p>}
-      {isNativeApp() && <p>独立应用离线运行中 · 跨设备请使用 JSON 同步包</p>}
+      {isNativeApp() && <p>独立应用离线运行中 · 联网可登录同步，也可使用 JSON 同步包</p>}
       {!isNativeApp() && !window.isSecureContext && <p>当前地址需保持电脑服务在线，无法离线缓存。</p>}
     </section>
   )
 }
 
 export function Settings({
+  ref,
+  appearance,
+  sync,
+  status,
   table,
   submit,
   manage,
 }: {
+  ref?: Ref<{ back: () => boolean }>
+  appearance: ReturnType<typeof useAppearance>
+  sync: () => void
+  status: string
   table: Timetable
   submit: (t: Timetable) => void
   manage: () => void
 }) {
   const [name, setName] = useState(table.name)
   const [cfg, set] = useState(table.config)
-  const [times, setTimes] = useState([...cfg.sectionTimes, ...defaults.slice(cfg.maxSections)])
-  const overlap = times.findIndex(
-    (t, i) =>
-      i > 0 && i < cfg.maxSections && t.startTime < times[i - 1].endTime && t.endTime > times[i - 1].endTime,
+  const [picker, setPicker] = useState<PickerTarget | null>(null)
+  useImperativeHandle(
+    ref,
+    () => ({
+      back() {
+        if (!picker) return false
+        setPicker(null)
+        return true
+      },
+    }),
+    [picker],
   )
+  const [busy, setBusy] = useState(false)
+  const required = table.courses.reduce((n, c) => Math.max(n, c.endSection), 6)
+  function changeTimes(sectionTimes: typeof cfg.sectionTimes) {
+    set((prev) => ({ ...prev, maxSections: sectionTimes.length, sectionTimes }))
+    warn('')
+  }
   const [error, warn] = useState('')
   const [urls, show] = useState<string[]>([])
   useEffect(() => {
-    void networkAddresses().then(show)
+    if (!hasCloudDefault) void networkAddresses().then(show)
   }, [])
   function save() {
-    const config = { ...cfg, sectionTimes: times.slice(0, cfg.maxSections) }
+    const config = cfg
     const message = configError(config)
     if (!name.trim()) warn('请输入学期名称')
     else if (message) warn(message)
@@ -80,11 +105,27 @@ export function Settings({
   }
   return (
     <div className="stack body">
+      <button className="sync-summary" onClick={sync}>
+        <Wifi />
+        账号与云同步<small>{status}</small>
+        <ChevronRight />
+      </button>
       <button className="outline manage" onClick={manage}>
         <Layers />
         管理与切换课表
         <ChevronRight />
       </button>
+      <div className="appearance">
+        <strong>外观</strong>
+        <div className="tabs" role="group" aria-label="外观">
+          {(Object.keys(themes) as Theme[]).map((key) => (
+            <button key={key} aria-pressed={appearance.theme === key} onClick={() => appearance.change(key)}>
+              {themes[key]}
+            </button>
+          ))}
+        </div>
+        <small>{appearance.temporary ? '外观保存失败，仅本次生效' : '立即生效，仅保存在此设备'}</small>
+      </div>
       <label>
         学期名称（课表名）
         <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -110,7 +151,11 @@ export function Settings({
         </label>
         <label>
           每日节数
-          <select value={cfg.maxSections} onChange={(e) => set({ ...cfg, maxSections: +e.target.value })}>
+          <select
+            disabled={busy}
+            value={cfg.maxSections}
+            onChange={(e) => changeTimes(extendSectionTimes(cfg.sectionTimes, +e.target.value))}
+          >
             {numbers(16)
               .slice(5)
               .map((n) => (
@@ -129,49 +174,31 @@ export function Settings({
         />
         显示周末
       </label>
-      <details>
-        <summary>作息时间 · 每日 {cfg.maxSections} 节</summary>
-        {times.slice(0, cfg.maxSections).map((t, i) => (
-          <div className="time-fields" key={t.section}>
-            <span>第 {t.section} 节</span>
-            {(['startTime', 'endTime'] as const).map((k, j) => (
-              <input
-                key={k}
-                type="time"
-                value={t[k]}
-                aria-label={'第' + t.section + '节' + (j ? '下课' : '上课')}
-                onChange={(e) => setTimes(times.map((v, n) => (n === i ? { ...v, [k]: e.target.value } : v)))}
-              />
-            ))}
-          </div>
-        ))}
-      </details>
+      <ScheduleSection
+        picker={picker}
+        setPicker={setPicker}
+        times={cfg.sectionTimes}
+        initial={table.config.sectionTimes}
+        required={required}
+        change={changeTimes}
+        busy={busy}
+        setBusy={setBusy}
+      />
       <InstallCard />
       {urls.length > 0 && (
         <details>
           <summary>
             <Wifi /> 同一 Wi-Fi 访问
           </summary>
-          <p>在其他设备浏览器输入以下地址。各设备独立保存数据，请用 JSON 同步包转移课表。</p>
+          <p>在手机同步面板或其他设备浏览器输入以下地址，登录同一账号同步。仅在可信网络使用。</p>
           {urls.map((u) => (
             <p key={u}>{u}</p>
           ))}
         </details>
       )}
-      {overlap >= 0 && (
-        <button
-          className="outline"
-          onClick={() => {
-            setTimes(times.map((t, i) => (i === overlap ? { ...t, startTime: times[i - 1].endTime } : t)))
-            warn('')
-          }}
-        >
-          时间重叠，将第 {overlap + 1} 节上课顺延至 {times[overlap - 1].endTime}
-        </button>
-      )}
       <Warning text={error} />
       <footer>
-        <button className="primary" onClick={save}>
+        <button className="primary" disabled={busy || cfg.maxSections < required} onClick={save}>
           保存设置
         </button>
       </footer>

@@ -27,7 +27,7 @@
   border-radius: 12px;
 }
 .step svg {
-  color: #4a5e7e;
+  color: var(--secondary);
 }
 .week-select {
   position: relative;
@@ -61,7 +61,7 @@
   gap: 9px;
   font-size: 14px;
   cursor: pointer;
-  color: #52627d;
+  color: var(--secondary);
   min-height: 40px;
 }
 .switch input {
@@ -91,7 +91,7 @@
   display: none;
 }
 .switch input:focus-visible + i {
-  outline: 2px solid #7c9cf2;
+  outline: 2px solid var(--focus-ring, #7c9cf2);
 }
 .switch input:checked + i {
   background: var(--main);
@@ -153,11 +153,15 @@
   color: var(--main);
 }
 .grid-head.is-today {
-  background: #eaf1ff;
+  background: var(--selected);
+  color: white;
+}
+.grid-head.is-today small {
+  color: inherit;
 }
 .time {
   gap: 4px;
-  color: #314261;
+  color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
 .time small {
@@ -171,7 +175,7 @@
   padding: 0;
 }
 .week-grid .highlight {
-  background: #f6f9ff;
+  background: #f6f3ff;
 }
 .blank svg {
   opacity: 0;
@@ -198,16 +202,14 @@
   font-size: 16px;
   line-height: 1.45;
 }
-.course span,
-.day-card span {
+.course span {
   display: flex;
   align-items: center;
   gap: 5px;
   font-weight: 400;
   font-size: 13px;
 }
-.course svg,
-.day-card span svg {
+.course svg {
   width: 14px;
   height: 14px;
 }
@@ -226,56 +228,6 @@ em {
   font-style: normal;
   font-weight: 600;
 }
-.day-panel {
-  max-width: 820px;
-  margin: auto;
-}
-.date-strip {
-  background: white;
-  display: flex;
-  padding: 7px;
-  gap: 4px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  margin-bottom: 22px;
-}
-.date-strip button {
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 0;
-}
-.date-strip button[aria-pressed='true'],
-.date-strip button[aria-pressed='true']:hover {
-  background: var(--main);
-  color: white;
-}
-.date-strip button[aria-pressed='true'] small {
-  color: white;
-}
-.day-row {
-  display: grid;
-  grid-template-columns: 65px minmax(0, 1fr);
-  margin-bottom: 14px;
-}
-.day-row > div {
-  display: flex;
-  flex-direction: column;
-  padding: 12px 0;
-  gap: 3px;
-}
-.day-row .day-card {
-  text-align: left;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 6px;
-  border-width: 0 0 0 4px;
-  padding: 16px 20px;
-  overflow-wrap: anywhere;
-}
-.day-card strong {
-  font-size: 17px;
-}
 .free {
   display: flex;
   align-items: center;
@@ -287,7 +239,7 @@ em {
 }
 .day-panel .free {
   flex-direction: column;
-  margin: 80px 0;
+  margin: 35px 0;
 }
 @media (hover: hover) {
   .blank:hover svg {
@@ -328,21 +280,21 @@ em {
 @media (max-width: 767px) {
   .schedule {
     padding: 14px 10px 20px;
-    --rail: 27px;
+    --rail: 33px;
   }
   .tools {
     gap: 7px;
     margin-bottom: 10px;
   }
-  .week-tools,
-  .view-options {
-    justify-content: space-between;
-    width: 100%;
-    gap: 6px;
+  .week-tools {
+    gap: 5px;
   }
-  .range {
+  .view-options {
     margin-left: auto;
-    font-size: 12px;
+  }
+  .day-view .range,
+  .week-view .range {
+    display: none;
   }
   .step .icon {
     width: 40px;
@@ -368,20 +320,9 @@ em {
   .small button svg {
     display: none;
   }
-  .date-strip {
-    padding: 4px;
-    gap: 1px;
-  }
-  .date-strip small,
-  .grid-head small {
-    font-size: 11px;
-  }
-  .date-strip button {
-    font-size: 13px;
-  }
   .week-grid {
     grid-template-rows: 52px;
-    grid-auto-rows: minmax(62px, auto);
+    grid-auto-rows: minmax(50px, auto);
     border-radius: 10px;
   }
   .grid-head {
@@ -390,7 +331,12 @@ em {
   .time {
     font-size: 12px;
   }
-  .time small,
+  .time small {
+    font-size: 10px;
+    letter-spacing: -0.25px;
+  }
+  .time small br,
+  .time small span,
   .course .teacher {
     display: none;
   }
@@ -398,8 +344,11 @@ em {
     padding: 2px;
     gap: 2px;
   }
+  .five .course strong {
+    font-size: 14px;
+  }
   .slot .course {
-    padding: 6px 3px;
+    padding: 7px 3px;
     border: 0;
     border-radius: 5px;
     gap: 4px;

@@ -1,37 +1,25 @@
 import type { AppStorageData, CourseItem, SemesterConfig, Timetable } from '../types/schedule'
+import { defaults, extendSectionTimes, renumber } from './schedulePresets'
 import { monday, parseWeeks } from './weeks'
 
 export const id = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join('-')
 export const now = () => new Date().toISOString()
-export const defaults = [
-  '08:00 08:45',
-  '08:55 09:40',
-  '10:00 10:45',
-  '10:55 11:40',
-  '13:30 14:15',
-  '14:25 15:10',
-  '15:30 16:15',
-  '16:25 17:10',
-  '18:00 18:45',
-  '18:55 19:40',
-  '20:00 20:45',
-  '20:55 21:40',
-  '21:45 22:15',
-  '22:20 22:50',
-  '22:55 23:25',
-  '23:30 23:59',
-].map((time, i) => ({ section: i + 1, startTime: time.split(' ')[0], endTime: time.split(' ')[1] }))
-
+export { defaults } from './schedulePresets'
 export function config(): SemesterConfig {
   return {
     startDate: monday(),
     totalWeeks: 20,
-    maxSections: 12,
+    maxSections: 14,
     showWeekend: true,
     showNonCurrentWeek: false,
-    sectionTimes: defaults.slice(0, 12),
+    sectionTimes: renumber(defaults.slice(0, 14)),
   }
+}
+
+export function extendConfig(cfg: SemesterConfig, target: number): SemesterConfig {
+  if (target <= cfg.maxSections) return cfg
+  return { ...cfg, maxSections: target, sectionTimes: extendSectionTimes(cfg.sectionTimes, target) }
 }
 export function timetable(name = '我的课表', settings = config(), courses: CourseItem[] = []): Timetable {
   return { id: id(), name, config: settings, courses, updatedAt: now() }
